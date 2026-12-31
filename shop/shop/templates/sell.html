@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block body %}<h1>New sale</h1>
+<div class="toolbar"><button id="scan" type="button">Scan barcode with camera</button><button id="stopScan" type="button" class="secondary" hidden>Stop camera</button></div><div id="reader"></div>
+<label class="search">Find product<input id="search" placeholder="Type product name or barcode"></label>
+<div class="grid" id="grid"></div><section class="panel"><h2>Shopping cart</h2><div id="empty">No items added.</div><div class="tablewrap"><table><tbody id="cart"></tbody></table></div>
+<p class="total">Total: MK <span id="total">0.00</span></p>
+<label>Payment method<select id="method"><option>Cash</option><option>Airtel Money</option><option>TNM Mpamba</option></select></label>
+<button id="pay" class="primary">Record sale</button></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const PRODUCTS={{ products|tojson }}, cart=new Map(), $=id=>document.getElementById(id);
+let scanner=null, scanning=false;
+function money(n){return Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function add(p){if(p.stock<=0){alert('This product is out of stock.');return;}const old=cart.get(p.id)||0;if(old+1>p.stock){alert('Only '+p.stock+' '+p.unit+' available.');return;}cart.set(p.id,old+1);draw();}
+function draw(){
+ $('cart').replaceChildren();let total=0;
+ for(const [id,qty] of cart){const p=PRODUCTS.find(x=>x.id===id);if(!p)continue;total+=p.price*qty;
+ const tr=document.createElement('tr'),name=document.createElement('td'),qcell=document.createElement('td'),sub=document.createElement('td'),remove=document.createElement('button'),input=document.createElement('input');
+ name.textContent=p.name;input.type='number';input.min='0.001';input.max=p.stock;input.step='any';input.value=qty;input.className='qty';input.setAttribute('aria-label','Quantity for '+p.name);
+ input.onchange=()=>{const v=Number(input.value);if(v>0&&v<=p.stock)cart.set(id,v);else if(v<=0)cart.delete(id);else{alert('Available stock is '+p.stock);input.value=qty;}draw();};
+ qcell.append(input);sub.textContent='MK '+money(p.price*qty)+' ';remove.textContent='Remove';remove.className='small danger';remove.onclick=()=>{cart.delete(id);draw();};sub.append(remove);tr.append(name,qcell,sub);$('cart').append(tr);}
+ $('empty').hidden=cart.size>0;$('total').textContent=money(total);
+}
+function renderProducts(){
+ const term=$('search').value.toLowerCase();$('grid').replaceChildren();
+ PRODUCTS.filter(p=>p.name.toLowerCase().includes(term)||(p.barcode||'').toLowerCase().includes(term)).forEach(p=>{
+ const b=document.createElement('button');b.type='button';b.className='tile';b.disabled=p.stock<=0;
+ if(p.image){const img=new Image();img.src='/static/uploads/'+encodeURIComponent(p.image);img.alt='';b.append(img);}
+ const label=document.createElement('span');label.textContent=p.name+' · MK '+money(p.price)+' · '+p.stock+' '+p.unit;b.append(label);b.onclick=()=>add(p);$('grid').append(b);});
+}
+$('search').addEventListener('input',renderProducts);renderProducts();draw();
+$('scan').onclick=async()=>{
+ if(!window.Html5Qrcode){alert('Barcode scanner library could not load. Check internet access.');return;}
+ try{scanner=new Html5Qrcode('reader');scanning=true;$('stopScan').hidden=false;
+ await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},code=>{
+ const p=PRODUCTS.find(x=>(x.barcode||'')===code);if(p){add(p);stopScanner();}else alert('No product found for barcode: '+code);
+ });}catch(e){alert('Camera unavailable. Allow camera permission and open this page using HTTPS or localhost.');stopScanner();}
+};
+async function stopScanner(){if(scanner&&scanning){try{await scanner.stop();}catch(e){}try{scanner.clear();}catch(e){}}scanning=false;$('stopScan').hidden=true;}
+$('stopScan').onclick=stopScanner;
+$('pay').onclick=async()=>{
+ if(!cart.size){alert('Add at least one product.');return;}
+ if(!confirm('Record this sale for MK '+$('total').textContent+'?'))return;
+ $('pay').disabled=true;
+ try{const response=await fetch('/sale',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':'{{ csrf() }}'},body:JSON.stringify({method:$('method').value,items:[...cart].map(([id,qty])=>({id,qty}))})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Sale could not be recorded.');
+ cart.clear();alert('Sale recorded successfully.');location.href=data.receipt;
+ }catch(err){alert(err.message+' Check the sales history before retrying.');}
+ finally{$('pay').disabled=false;}
+};
+</script>{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block body %}<h1>{{ t('Products') }}</h1>
+<section class="panel"><h2>{{ 'Edit product' if old else 'Add product' }}</h2>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<div class="formgrid">
+<label>Product name<input name="name" maxlength="120" value="{{ old.name if old else '' }}" required></label>
+<label>Barcode<input name="barcode" value="{{ old.barcode or '' if old else '' }}" placeholder="Scan or enter barcode"></label>
+<label>Cost price (MWK)<input name="cost" type="number" min="0" step="0.01" value="{{ old.cost if old else '0' }}" required></label>
+<label>Selling price (MWK)<input name="price" type="number" min="0" step="0.01" value="{{ old.price if old else '' }}" required></label>
+<label>Current stock<input name="stock" type="number" min="0" step="0.001" value="{{ old.stock if old else '0' }}" required></label>
+<label>Unit<input name="unit" value="{{ old.unit if old else 'piece' }}" required></label>
+<label>Product picture<input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"></label></div>
+<button class="primary">Save product</button> {% if old %}<a class="button secondary" href="{{ url_for('products') }}">Cancel edit</a>{% endif %}</form></section>
+<h2>Product catalogue</h2><div class="tablewrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>Cost</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>
+{% for p in products %}<tr><td>{% if p.image %}<img class="thumb" src="{{ url_for('static',filename='uploads/'+p.image) }}" alt="">{% endif %}{{ p.name }}</td><td>{{ p.barcode or '—' }}</td><td>{{ '%.2f'|format(p.cost) }}</td><td>{{ '%.2f'|format(p.price) }}</td><td>{{ "%g"|format(p.stock) }} {{ p.unit }}</td><td><a href="{{ url_for('products',id=p.id) }}">Edit</a>
+<form class="inline" method="post" action="{{ url_for('restock',product_id=p.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><input aria-label="Restock quantity" name="quantity" type="number" min="0.001" step="any" placeholder="Qty" required><input name="note" placeholder="Note"><button class="small">Restock</button></form>
+<form class="inline" method="post" action="{{ url_for('delete_product',product_id=p.id) }}" onsubmit="return confirm('Delete this product from the catalogue?')"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="small danger">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6">No products yet. Add your first product above.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

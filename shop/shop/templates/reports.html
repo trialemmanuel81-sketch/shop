@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}<h1>Today's report</h1>
+<div class="stats"><div class="stat"><span>Sales</span><strong>MK {{ '{:,.2f}'.format(tot.total) }}</strong></div><div class="stat"><span>Estimated profit</span><strong>MK {{ '{:,.2f}'.format(tot.profit) }}</strong></div><div class="stat"><span>Transactions</span><strong>{{ tot.count }}</strong></div></div>
+<h2>Payment breakdown</h2><ul>{% for p in pay %}<li>{{ p.method }}: MK {{ '{:,.2f}'.format(p.total) }}</li>{% else %}<li>No sales recorded today.</li>{% endfor %}</ul>
+<h2>Low stock (5 units or fewer)</h2><ul>{% for p in low %}<li>{{ p.name }}: {{ "%g"|format(p.stock) }} {{ p.unit }} left</li>{% else %}<li>No low-stock products.</li>{% endfor %}</ul>
+{% if wa %}<p><a class="button" target="_blank" rel="noopener" href="{{ wa }}">Share report on WhatsApp</a></p>{% else %}<p>Add the shop phone number to enable WhatsApp report sharing.</p>{% endif %}
+<h2>Recent transactions</h2><ul>{% for s in history %}<li><a href="{{ url_for('receipt',sale_id=s.id) }}">Sale #{{ s.id }}</a> · MK {{ '%.2f'|format(s.total) }} · {{ s.method }} · {{ s.created }}</li>{% else %}<li>No transactions yet.</li>{% endfor %}</ul>{% endblock %}

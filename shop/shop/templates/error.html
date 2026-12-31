@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block body %}<section class="panel narrow"><h1>Error {{ code }}</h1><p>{{ message }}</p><a class="button" href="{{ url_for('sell') if g.user else url_for('login') }}">Go back</a></section>{% endblock %}

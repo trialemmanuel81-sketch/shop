@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop POS</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header><a class="brand" href="{{ url_for('sell') }}">{{ g.user.shop if g.user else 'Shop POS' }}</a>
+<div><a href="{{ url_for('language',code='en') }}">English</a> · <a href="{{ url_for('language',code='ny') }}">Chichewa</a></div></header>
+{% if g.user %}<nav><a href="{{ url_for('sell') }}">{{ t('Sell') }}</a>
+{% if g.user.role=='owner' %}<a href="{{ url_for('products') }}">{{ t('Products') }}</a><a href="{{ url_for('reports') }}">{{ t('Reports') }}</a><a href="{{ url_for('sales_history') }}">Sales history</a><a href="{{ url_for('workers') }}">{{ t('Workers') }}</a>{% endif %}
+<a href="{{ url_for('change_password') }}">Change password</a>
+<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="small secondary">{{ t('Log out') }}</button></form></nav>{% endif %}
+<main>{% for m in get_flashed_messages() %}<div class="msg">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main>
+<footer>Shop POS · Amounts shown in Malawi Kwacha (MWK)</footer></body></html>
